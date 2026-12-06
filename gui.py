@@ -74,7 +74,62 @@ class App:
                              values=(os.path.basename(path), "у черзі", "", "", "", ""))
 
     def start(self):
-        print("start", self.workers_var.get())
+        if self.running:
+            return
+        if not self.paths:
+            messagebox.showwarning("Немає файлів", "Спершу оберіть зображення")
+            return
+        try:
+            n_workers = int(self.workers_var.get())
+        except (tk.TclError, ValueError):
+            messagebox.showerror("Помилка", "Кількість процесів має бути цілим числом")
+            return
+        self.running = True
+        self.start_button.config(state="disabled")
+        self.rows.clear()
+        self.progress.config(maximum=len(self.paths), value=0)
+        for path in self.paths:
+            self.tree.item(path, values=(os.path.basename(path), "у черзі", "", "", "", ""))
+        self.summary_label.config(text=f"Обробка на {n_workers} процесах...")
+        thread = threading.Thread(target=self._work, args=(list(self.paths), n_workers), daemon=True)
+        thread.start()
+        self.root.after(100, self._poll)
+
+    def _work(self, paths, n_workers):
+        try:
+            total = run_parallel(paths, n_workers, on_result=lambda row: self.queue.put(("result", row)))
+            self.queue.put(("done", (total, n_workers)))
+        except Exception as e:
+            self.queue.put(("failed", f"{type(e).__name__}: {e}"))
+
+    def _poll(self):
+        while True:
+            try:
+                kind, payload = self.queue.get_nowait()
+            except queue.Empty:
+                break
+            if kind == "result":
+                self.handle_result(payload)
+            elif kind == "done":
+                self.handle_done(*payload)
+            elif kind == "failed":
+                self.handle_failed(payload)
+        if self.running:
+            self.root.after(100, self._poll)
+
+    def handle_failed(self, message):
+        self.running = False
+        self.start_button.config(state="normal")
+        self.summary_label.config(text="Помилка: " + message)
+        messagebox.showerror("Помилка обробки", message)
+
+    def handle_result(self, row):
+        print("result:", row["file"], row["status"])  # temporary, step 6
+
+    def handle_done(self, total, n_workers):
+        print("done:", round(total, 2), "s on", n_workers)  # temporary, step 6
+        self.running = False
+        self.start_button.config(state="normal")
 
     def on_select(self, event):
         print(self.tree.selection())
