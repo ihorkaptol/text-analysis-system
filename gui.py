@@ -124,12 +124,21 @@ class App:
         messagebox.showerror("Помилка обробки", message)
 
     def handle_result(self, row):
-        print("result:", row["file"], row["status"])  # temporary, step 6
+        self.rows[row["path"]] = row
+        values = (row["file"], row["status"], row["words"], row["language"], row["confidence"],
+                  f"{row['t_total']:.2f}")
+        self.tree.item(row["path"], values=values)
+        self.progress.config(value=len(self.rows))
 
     def handle_done(self, total, n_workers):
-        print("done:", round(total, 2), "s on", n_workers)  # temporary, step 6
         self.running = False
         self.start_button.config(state="normal")
+        n = len(self.rows)
+        ok = len([r for r in self.rows.values() if r["status"] == "ok"])
+        throughput = n / total if total else 0
+        self.summary_label.config(
+            text=f"Готово: {n} заявок ({ok} ok) на {n_workers} процесах за {total:.2f} с, "
+                 f"пропускна здатність {throughput:.2f} заявок/с")
 
     def on_select(self, event):
         print(self.tree.selection())
