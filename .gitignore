@@ -5,3 +5,4 @@ __pycache__/
 results/
 data/processed/
 .pytest_cache/
+data/demo/
