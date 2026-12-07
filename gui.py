@@ -141,7 +141,25 @@ class App:
                  f"пропускна здатність {throughput:.2f} заявок/с")
 
     def on_select(self, event):
-        print(self.tree.selection())
+        selected = self.tree.selection()
+        if not selected:
+            return
+        row = self.rows.get(selected[0])
+        self.details.delete("1.0", "end")
+        if row is None:
+            self.details.insert("end", "Цю заявку ще не оброблено.")
+            return
+        stats = row["stats"]
+        lines = [f"Файл: {row['file']}   статус: {row['status']}   процес: {row['worker']}"]
+        if row['error']:
+            lines.append("Помилка: " + row["error"])
+        if stats:
+            lines.append(f"Слів: {stats['word_count']} (унікальних {stats['unique_word_count']}), "
+                         f"речень: {stats['sentence_count']}, середня довжина слова: {stats['avg_word_length']}")
+            lines.append("Найчастіші слова: " + ", ".join(f"{w} ({c})" for w, c in row['top_words']))
+        lines.append("")
+        lines.append(row['text'])
+        self.details.insert("end", "\n".join(lines))
 
 
 if __name__ == "__main__":
