@@ -6,3 +6,4 @@ results/
 data/processed/
 .pytest_cache/
 data/demo/
+data/dataset/
