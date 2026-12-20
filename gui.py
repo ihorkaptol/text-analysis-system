@@ -269,7 +269,17 @@ class App:
         messagebox.showerror("Помилка експерименту", message)
 
     def draw_chart(self):
-        pass
+        ns = [r["N"] for r in self.exp_rows]
+        ss = [r["S"] for r in self.exp_rows]
+        self.ax.clear()
+        self.ax.plot(ns, ns, "--", color="#9aa5a1", label="ідеал S = N")
+        self.ax.plot(ns, ss, "o-", color="#1f6f5c", label="виміряно")
+        self.ax.set_xlabel("N, процесів")
+        self.ax.set_ylabel("Прискорення S")
+        self.ax.set_xticks(ns)
+        self.ax.grid(alpha=0.3)
+        self.ax.legend()
+        self.canvas.draw()
 
     def on_select(self, event):
         selected = self.tree.selection()
