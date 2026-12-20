@@ -14,7 +14,13 @@ class App:
     def __init__(self, root):
         self.root = root
         self.root.title("Аналіз друкованого тексту")
-        self.root.geometry("980x640")
+        self.root.geometry("980x700")
+        self.notebook = ttk.Notebook(self.root)
+        self.notebook.pack(fill="both", expand=True)
+        self.process_tab = ttk.Frame(self.notebook)
+        self.experiment_tab = ttk.Frame(self.notebook)
+        self.notebook.add(self.process_tab, text="Обробка")
+        self.notebook.add(self.experiment_tab, text="Експеримент")
         self.paths = []
         self.rows = {}
         self.queue = queue.Queue()
@@ -24,7 +30,7 @@ class App:
         self._build_details()
 
     def _build_toolbar(self):
-        bar = ttk.Frame(self.root, padding=8)
+        bar = ttk.Frame(self.process_tab, padding=8)
         bar.pack(fill="x")
         ttk.Button(bar, text="Обрати зображення", command=self.choose_files).pack(side="left")
         self.files_label = ttk.Label(bar, text="Файлів: 0")
@@ -35,11 +41,11 @@ class App:
                     width=4).pack(side="left", padx=(4, 10))
         self.start_button = ttk.Button(bar, text="Старт", command=self.start)
         self.start_button.pack(side="left")
-        self.progress = ttk.Progressbar(self.root, mode="determinate")
+        self.progress = ttk.Progressbar(self.process_tab, mode="determinate")
         self.progress.pack(fill="x", padx=8)
 
     def _build_table(self):
-        frame = ttk.Frame(self.root, padding=8)
+        frame = ttk.Frame(self.process_tab, padding=8)
         frame.pack(fill="both", expand=True)
         self.tree = ttk.Treeview(frame, columns=COLUMNS, show="headings", height=10)
         for col, heading in zip(COLUMNS, HEADINGS):
@@ -52,11 +58,11 @@ class App:
         self.tree.bind("<<TreeviewSelect>>", self.on_select)
 
     def _build_details(self):
-        frame = ttk.Frame(self.root, padding=8)
+        frame = ttk.Frame(self.process_tab, padding=8)
         frame.pack(fill="both", expand=True)
         self.details = tk.Text(frame, width=1, height=6, wrap="word", relief="solid", borderwidth=1)
         self.details.pack(fill="both", expand=True)
-        self.summary_label = ttk.Label(self.root, text="Виберіть зображення для обробки та натисніть Старт", padding=8)
+        self.summary_label = ttk.Label(self.process_tab, text="Виберіть зображення для обробки та натисніть Старт", padding=8)
         self.summary_label.pack(fill="x")
 
     def choose_files(self):
