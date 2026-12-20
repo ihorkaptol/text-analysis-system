@@ -69,8 +69,19 @@ class App:
     def _build_details(self):
         frame = ttk.Frame(self.process_tab, padding=8)
         frame.pack(fill="both", expand=True)
+        search_bar = ttk.Frame(frame)
+        search_bar.pack(fill="x", pady=(0, 6))
+        ttk.Label(search_bar, text="Пошук у тексті:").pack(side="left")
+        self.search_var = tk.StringVar()
+        entry = ttk.Entry(search_bar, textvariable=self.search_var, width=30)
+        entry.pack(side="left", padx=(4, 6))
+        entry.bind("<Return>", self.search_text)
+        ttk.Button(search_bar, text="Знайти", command=self.search_text).pack(side="left")
+        self.search_label = ttk.Label(search_bar, text="")
+        self.search_label.pack(side="left", padx=10)
         self.details = tk.Text(frame, width=1, height=6, wrap="word", relief="solid", borderwidth=1)
         self.details.pack(fill="both", expand=True)
+        self.details.tag_config("match", background="#ffe58a")
         self.summary_label = ttk.Label(self.process_tab, text="Виберіть зображення для обробки та натисніть Старт",
                                        padding=8)
         self.summary_label.pack(fill="x")
@@ -316,6 +327,7 @@ class App:
         lines.append("")
         lines.append(row['text'])
         self.details.insert("end", "\n".join(lines))
+        self.search_text()
 
     def save_result(self):
         selected = self.tree.selection()
@@ -338,6 +350,26 @@ class App:
             else:
                 f.write(self.details.get("1.0", "end"))
         self.summary_label.config(text=f"Збережено: {path}")
+
+    def search_text(self, event=None):
+        self.details.tag_remove("match", "1.0", "end")  # clear old highlights
+        word = self.search_var.get().strip()
+        if not word:
+            self.search_label.config(text="")
+            return
+        count = 0
+        start = "1.0"
+        while True:
+            pos = self.details.search(word, start, stopindex="end", nocase=True)
+            if not pos:
+                break
+            end = f"{pos}+{len(word)}c"
+            self.details.tag_add("match", pos, end)
+            count += 1
+            start = end
+        self.search_label.config(text=f"Знайдено: {count}")
+        if count:
+            self.details.see(self.details.tag_ranges("match")[0])
 
 
 if __name__ == "__main__":
