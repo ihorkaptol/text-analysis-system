@@ -7,6 +7,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
+from PIL import Image, ImageTk
 
 from gui_worker import run_parallel
 from run_experiments import load_paths, measure
@@ -79,8 +80,13 @@ class App:
         ttk.Button(search_bar, text="Знайти", command=self.search_text).pack(side="left")
         self.search_label = ttk.Label(search_bar, text="")
         self.search_label.pack(side="left", padx=10)
-        self.details = tk.Text(frame, width=1, height=6, wrap="word", relief="solid", borderwidth=1)
-        self.details.pack(fill="both", expand=True)
+        content = ttk.Frame(frame)
+        content.pack(fill="both", expand=True)
+        self.details = tk.Text(content, width=1, height=6, wrap="word", relief="solid", borderwidth=1)
+        self.details.pack(side="left", fill="both", expand=True)
+        self.preview_label = ttk.Label(content, text="Тут з'явиться\nзображення", anchor="center", width=40)
+        self.preview_label.pack(side="right", fill="y", padx=(8, 0))
+        self.preview_photo = None
         self.details.tag_config("match", background="#ffe58a")
         self.summary_label = ttk.Label(self.process_tab, text="Виберіть зображення для обробки та натисніть Старт",
                                        padding=8)
@@ -312,6 +318,7 @@ class App:
         if not selected:
             return
         row = self.rows.get(selected[0])
+        self.show_preview(selected[0])
         self.details.delete("1.0", "end")
         if row is None:
             self.details.insert("end", "Цю заявку ще не оброблено.")
@@ -370,6 +377,17 @@ class App:
         self.search_label.config(text=f"Знайдено: {count}")
         if count:
             self.details.see(self.details.tag_ranges("match")[0])
+
+    def show_preview(self, path):
+        try:
+            image = Image.open(path)
+            image.thumbnail((300, 220))
+        except OSError:
+            self.preview_photo = None
+            self.preview_label.config(image="", text="Зображення\nне відкривається")
+            return
+        self.preview_photo = ImageTk.PhotoImage(image)
+        self.preview_label.config(image=self.preview_photo, text="")
 
 
 if __name__ == "__main__":
