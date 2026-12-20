@@ -3,6 +3,8 @@ import queue
 import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+from matplotlib.figure import Figure
 
 from gui_worker import run_parallel
 
@@ -25,9 +27,12 @@ class App:
         self.rows = {}
         self.queue = queue.Queue()
         self.running = False
+        self.exp_running = False
+        self.exp_rows = []
         self._build_toolbar()
         self._build_table()
         self._build_details()
+        self._build_experiment()
 
     def _build_toolbar(self):
         bar = ttk.Frame(self.process_tab, padding=8)
@@ -62,8 +67,49 @@ class App:
         frame.pack(fill="both", expand=True)
         self.details = tk.Text(frame, width=1, height=6, wrap="word", relief="solid", borderwidth=1)
         self.details.pack(fill="both", expand=True)
-        self.summary_label = ttk.Label(self.process_tab, text="Виберіть зображення для обробки та натисніть Старт", padding=8)
+        self.summary_label = ttk.Label(self.process_tab, text="Виберіть зображення для обробки та натисніть Старт",
+                                       padding=8)
         self.summary_label.pack(fill="x")
+
+    def _build_experiment(self):
+        bar = ttk.Frame(self.experiment_tab, padding=8)
+        bar.pack(fill="x")
+        ttk.Label(bar, text="Значення N:").pack(side="left")
+        self.n_values_var = tk.StringVar(value="1, 2, 4, 8, 12, 16, 20")
+        ttk.Entry(bar, textvariable=self.n_values_var, width=24).pack(side="left", padx=(4, 10))
+        ttk.Label(bar, text="Повторів:").pack(side="left")
+        self.repeats_var = tk.IntVar(value=3)
+        ttk.Spinbox(bar, from_=1, to=5, textvariable=self.repeats_var, width=4).pack(side="left", padx=(4, 10))
+        self.exp_button = ttk.Button(bar, text="Запустити", command=self.start_experiment)
+        self.exp_button.pack(side="left")
+        self.save_csv_button = ttk.Button(bar, text="Зберегти CSV", command=self.save_experiment_csv,
+                                          state="disabled")
+        self.save_csv_button.pack(side="left", padx=10)
+        self.exp_progress = ttk.Progressbar(self.experiment_tab, mode="determinate")
+        self.exp_progress.pack(fill="x", padx=8)
+
+        body = ttk.Frame(self.experiment_tab, padding=8)
+        body.pack(fill="both", expand=True)
+        self.exp_tree = ttk.Treeview(body, columns=("n", "t", "s", "e"), show="headings")
+        for col, heading in zip(("n", "t", "s", "e"), ("N", "T, с", "S", "E")):
+            self.exp_tree.heading(col, text=heading)
+            self.exp_tree.column(col, width=70, anchor="e")
+        self.exp_tree.pack(side="left", fill="y")
+
+        self.figure = Figure(figsize=(5, 4), layout="constrained")
+        self.ax = self.figure.add_subplot()
+        self.canvas = FigureCanvasTkAgg(self.figure, master=body)
+        self.canvas.get_tk_widget().pack(side="left", fill="both", expand=True, padx=(8, 0))
+
+        self.exp_label = ttk.Label(self.experiment_tab, padding=8,
+                                   text="Набір: 48 зображень з data/dataset. Натисніть Запустити")
+        self.exp_label.pack(fill="x")
+
+    def start_experiment(self):
+        print("experiment", self.n_values_var.get(), self.repeats_var.get())
+
+    def save_experiment_csv(self):
+        print("save csv")
 
     def choose_files(self):
         paths = filedialog.askopenfilenames(
