@@ -2,6 +2,7 @@ import os
 import queue
 import threading
 import csv
+import json
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
@@ -48,6 +49,7 @@ class App:
                     width=4).pack(side="left", padx=(4, 10))
         self.start_button = ttk.Button(bar, text="Старт", command=self.start)
         self.start_button.pack(side="left")
+        ttk.Button(bar, text="Зберегти результат", command=self.save_result).pack(side="left", padx=10)
         self.progress = ttk.Progressbar(self.process_tab, mode="determinate")
         self.progress.pack(fill="x", padx=8)
 
@@ -314,6 +316,28 @@ class App:
         lines.append("")
         lines.append(row['text'])
         self.details.insert("end", "\n".join(lines))
+
+    def save_result(self):
+        selected = self.tree.selection()
+        row = self.rows.get(selected[0]) if selected else None
+        if row is None:
+            messagebox.showwarning("Немає результату", "Виберіть у таблиці оброблене зображення")
+            return
+        stem = os.path.splitext(row["file"])[0]
+        path = filedialog.asksaveasfilename(
+            title="Зберегти результат",
+            initialfile=f"{stem}.txt",
+            defaultextension=".txt",
+            filetypes=[("Текст", "*.txt"), ("JSON", "*.json")],
+        )
+        if not path:
+            return
+        with open(path, "w", encoding="utf-8") as f:
+            if path.lower().endswith(".json"):
+                json.dump(row, f, ensure_ascii=False, indent=2)
+            else:
+                f.write(self.details.get("1.0", "end"))
+        self.summary_label.config(text=f"Збережено: {path}")
 
 
 if __name__ == "__main__":
