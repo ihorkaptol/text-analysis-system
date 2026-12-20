@@ -1,6 +1,7 @@
 import os
 import queue
 import threading
+import csv
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
@@ -150,7 +151,19 @@ class App:
             self.queue.put(("exp_failed", f"{type(e).__name__}: {e}"))
 
     def save_experiment_csv(self):
-        print("save csv")
+        path = filedialog.asksaveasfilename(
+            title="Зберегти результати експерименту",
+            defaultextension=".csv",
+            initialfile="experiment.csv",
+            filetypes=[("CSV", "*.csv")],
+        )
+        if not path:
+            return
+        with open(path, "w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=list(self.exp_rows[0]))
+            writer.writeheader()
+            writer.writerows(self.exp_rows)
+        self.exp_label.config(text=f"Збережено: {path}")
 
     def choose_files(self):
         paths = filedialog.askopenfilenames(
