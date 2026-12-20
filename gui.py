@@ -7,6 +7,7 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
 
 from gui_worker import run_parallel
+from run_experiments import load_paths, measure
 
 COLUMNS = ("file", "status", "words", "language", "confidence", "time")
 HEADINGS = ("Файл", "Статус", "Слів", "Мова", "Впевн., %", "Час, с")
@@ -106,7 +107,47 @@ class App:
         self.exp_label.pack(fill="x")
 
     def start_experiment(self):
-        print("experiment", self.n_values_var.get(), self.repeats_var.get())
+        if self.running or self.exp_running:
+            return
+        try:
+            n_values = [int(part) for part in self.n_values_var.get().split(",")]
+            repeats = int(self.repeats_var.get())
+        except (tk.TclError, ValueError):
+            messagebox.showerror("Помилка", "N мають бути цілими числами через кому, наприклад 1, 2, 4")
+            return
+        n_values = sorted(set(n_values))
+        if n_values[0] != 1:
+            messagebox.showerror("Помилка", "Список має містити N = 1: від нього рахується прискорення")
+            return
+        try:
+            paths = load_paths()
+        except FileNotFoundError:
+            messagebox.showerror("Немає набору", "Спершу згенеруйте набір: python generate_dataset.py")
+            return
+        self.exp_running = True
+        self.exp_button.config(state="disabled")
+        self.save_csv_button.config(state="disabled")
+        self.start_button.config(state="disabled")
+        self.exp_rows = []
+        self.exp_tree.delete(*self.exp_tree.get_children())
+        self.exp_progress.config(maximum=len(n_values) * repeats, value=0)
+        self.exp_label.config(text=f"Експеримент: {len(paths)} зображень, N = {n_values}, {repeats} прогони...")
+        thread = threading.Thread(target=self._experiment_work, args=(paths, n_values, repeats), daemon=True)
+        thread.start()
+        self.root.after(100, self._poll)
+
+    def _experiment_work(self, paths, n_values, repeats):
+        try:
+            for n in n_values:
+                times = []
+                for k in range(repeats):
+                    total, ok = measure(paths, n)
+                    times.append(total)
+                    self.queue.put(("exp_step", (n, k + 1, total)))
+                self.queue.put(("exp_row", (n, sum(times) / len(times))))
+            self.queue.put(("exp_done", None))
+        except Exception as e:
+            self.queue.put(("exp_failed", f"{type(e).__name__}: {e}"))
 
     def save_experiment_csv(self):
         print("save csv")
@@ -166,7 +207,15 @@ class App:
                 self.handle_done(*payload)
             elif kind == "failed":
                 self.handle_failed(payload)
-        if self.running:
+            elif kind == "exp_step":
+                self.handle_exp_step(*payload)
+            elif kind == "exp_row":
+                self.handle_exp_row(*payload)
+            elif kind == "exp_done":
+                self.handle_exp_done()
+            elif kind == "exp_failed":
+                self.handle_exp_failed(payload)
+        if self.running or self.exp_running:
             self.root.after(100, self._poll)
 
     def handle_failed(self, message):
@@ -191,6 +240,36 @@ class App:
         self.summary_label.config(
             text=f"Готово: {n} заявок ({ok} ok) на {n_workers} процесах за {total:.2f} с, "
                  f"пропускна здатність {throughput:.2f} заявок/с")
+
+    def handle_exp_step(self, n, run, total):
+        self.exp_progress.config(value=self.exp_progress["value"] + 1)
+        self.exp_label.config(text=f"N = {n}, прогін {run}: {total:.2f} с")
+
+    def handle_exp_row(self, n, t):
+        t1 = self.exp_rows[0]["T"] if self.exp_rows else t
+        s = t1 / t
+        e = s / n
+        self.exp_rows.append({"N": n, "T": t, "S": s, "E": e})
+        self.exp_tree.insert("", "end", values=(n, f"{t:.2f}", f"{s:.2f}", f"{e:.2f}"))
+        self.draw_chart()
+
+    def handle_exp_done(self):
+        self.exp_running = False
+        self.exp_button.config(state="normal")
+        self.save_csv_button.config(state="normal")
+        self.start_button.config(state="normal")
+        best = max(self.exp_rows, key=lambda r: r["S"])
+        self.exp_label.config(text=f"Готово. Найбільше прискорення S = {best['S']:.2f} при N = {best['N']}")
+
+    def handle_exp_failed(self, message):
+        self.exp_running = False
+        self.exp_button.config(state="normal")
+        self.start_button.config(state="normal")
+        self.exp_label.config(text="Помилка: " + message)
+        messagebox.showerror("Помилка експерименту", message)
+
+    def draw_chart(self):
+        pass
 
     def on_select(self, event):
         selected = self.tree.selection()
