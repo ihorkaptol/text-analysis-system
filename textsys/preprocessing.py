@@ -54,17 +54,3 @@ def preprocess(image, steps):
             raise ValueError(f"Unknown step: {name!r}. Available: {list(STEPS)}")
         result = STEPS[name](result)
     return result
-
-
-if __name__ == "__main__":
-    from ocr import SAMPLES_DIR, mean_confidence
-
-    photo = Image.open(SAMPLES_DIR / "photo.jpg")
-    print("otsu threshold:", otsu_threshold_value(photo))
-    print("conf original:", round(mean_confidence(photo), 1))
-    print("conf otsu:", round(mean_confidence(otsu_binarize(photo)), 1))
-    print(photo.size, upscale(photo).size)
-
-    out = preprocess(photo, ["gray", "upscale", "otsu"])
-    print(out.mode, out.size)
-    print(sorted(set(np.array(out).flatten().tolist())))

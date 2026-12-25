@@ -7,9 +7,9 @@ from pathlib import Path
 from PIL import Image, UnidentifiedImageError
 from pytesseract import TesseractError
 
-from ocr import LANG, mean_confidence, ocr_image
-from preprocessing import preprocess
-from text_analysis import TextAnalyzer, TextStats
+from textsys.ocr import LANG, mean_confidence, ocr_image
+from textsys.preprocessing import preprocess
+from textsys.text_analysis import TextAnalyzer, TextStats
 
 logger = logging.getLogger(__name__)
 
@@ -120,13 +120,3 @@ class Pipeline:
             t_analysis=t_an,
             t_total=time.perf_counter() - start,
         )
-
-
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
-    from ocr import SAMPLES_DIR
-
-    pipeline = Pipeline(steps=["gray"])
-    for name in ["ua_screen.png", "photo.jpg", "nope.png"]:
-        r = pipeline.process(SAMPLES_DIR / name)
-        print(r.status, r.stats.word_count if r.stats else "-", round(r.confidence, 1), r.error)

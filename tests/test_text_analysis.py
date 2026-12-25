@@ -1,6 +1,6 @@
 import pytest
 
-from text_analysis import TextAnalyzer, load_json, save_json
+from textsys.text_analysis import TextAnalyzer, load_json, save_json
 
 
 @pytest.fixture

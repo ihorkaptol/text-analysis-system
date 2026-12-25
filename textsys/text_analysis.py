@@ -88,12 +88,3 @@ def load_json(path):
         data = json.load(f)
     data["top_words"] = [tuple(pair) for pair in data["top_words"]]
     return TextStats(**data)
-
-
-if __name__ == "__main__":
-    sample = (
-        "Система аналізує друкований текст. Текст розпізнає Tesseract! "
-        "Чи правильно система рахує слова? Ось м'ята і п’ять слів-прикладів…"
-    )
-    analyzer = TextAnalyzer(top_n=3)
-    print(analyzer.analyze(sample))

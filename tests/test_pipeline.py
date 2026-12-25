@@ -1,7 +1,7 @@
 import pytest
 from PIL import Image, ImageDraw, ImageFont
 
-from pipeline import Pipeline, timed
+from textsys.pipeline import Pipeline, timed
 
 FONT_PATH = r"C:\Windows\Fonts\arial.ttf"
 

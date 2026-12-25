@@ -3,7 +3,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
-from pipeline import Pipeline
+from textsys.pipeline import Pipeline
 
 _pipeline = None
 
@@ -40,19 +40,3 @@ def run_parallel(paths, n_workers, on_result):
                        "stats": {}, "worker": None}
             on_result(row)
     return time.perf_counter() - start
-
-
-if __name__ == "__main__":
-    from ocr import SAMPLES_DIR
-
-    paths = sorted(SAMPLES_DIR.iterdir()) * 2
-    paths.append(SAMPLES_DIR / "missing.png")
-
-
-    def show(row):
-        print(f"{row['file']:<14} {row['status']:<6} {row['words']:>3} words  "
-              f"{row['t_total']:.2f} s  pid {row['worker']}")
-
-
-    total = run_parallel(paths, n_workers=2, on_result=show)
-    print(f"Requests: {len(paths)}, total {total:.2f} s")

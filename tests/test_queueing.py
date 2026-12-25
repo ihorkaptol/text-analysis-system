@@ -1,6 +1,6 @@
 import pytest
 
-from mm_n import characteristics, in_system, load, p0, queue_length, time_in_system, waiting_time
+from textsys.queueing import characteristics, in_system, load, p0, queue_length, time_in_system, waiting_time
 
 
 def test_one_processor():
