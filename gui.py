@@ -53,21 +53,24 @@ class App:
         sv_ttk.set_theme("light")
         self.root.after(50, self.apply_colors)
         self.notebook.bind("<<NotebookTabChanged>>", self.on_tab_changed)
+        for spin in (self.workers_spin, self.repeats_spin):
+            spin.bind("<<Increment>>", self.clear_spin_selection)
+            spin.bind("<<Decrement>>", self.clear_spin_selection)
 
     def _build_toolbar(self):
         bar = ttk.Frame(self.process_tab, padding=8)
         bar.pack(fill="x")
-        ttk.Button(bar, text="Обрати зображення", command=self.choose_files).pack(side="left")
+        ttk.Button(bar, text="Обрати зображення", command=self.choose_files, takefocus=False).pack(side="left")
         self.files_label = ttk.Label(bar, text="Файлів: 0")
         self.files_label.pack(side="left", padx=10)
         ttk.Label(bar, text="Процесів:").pack(side="left")
         self.workers_var = tk.IntVar(value=min(4, os.cpu_count() or 1))
-        ttk.Spinbox(bar, from_=1, to=os.cpu_count() or 1, textvariable=self.workers_var,
-                    width=4).pack(side="left", padx=(4, 10))
-        self.start_button = ttk.Button(bar, text="Старт", command=self.start)
+        self.workers_spin = ttk.Spinbox(bar, from_=1, to=os.cpu_count() or 1, textvariable=self.workers_var, width=4)
+        self.workers_spin.pack(side="left", padx=(4, 10))
+        self.start_button = ttk.Button(bar, text="Старт", command=self.start, takefocus=False)
         self.start_button.pack(side="left")
-        ttk.Button(bar, text="Зберегти результат", command=self.save_result).pack(side="left", padx=10)
-        self.theme_button = ttk.Button(bar, text="Темна тема", command=self.toggle_theme)
+        ttk.Button(bar, text="Зберегти результат", command=self.save_result, takefocus=False).pack(side="left", padx=10)
+        self.theme_button = ttk.Button(bar, text="Темна тема", command=self.toggle_theme, takefocus=False)
         self.theme_button.pack(side="right")
         self.progress = ttk.Progressbar(self.process_tab, mode="determinate")
         self.progress.pack(fill="x", padx=8)
@@ -95,7 +98,7 @@ class App:
         entry = ttk.Entry(search_bar, textvariable=self.search_var, width=30)
         entry.pack(side="left", padx=(4, 6))
         entry.bind("<Return>", self.search_text)
-        ttk.Button(search_bar, text="Знайти", command=self.search_text).pack(side="left")
+        ttk.Button(search_bar, text="Знайти", command=self.search_text, takefocus=False).pack(side="left")
         self.search_label = ttk.Label(search_bar, text="")
         self.search_label.pack(side="left", padx=10)
         content = ttk.Frame(frame)
@@ -120,11 +123,12 @@ class App:
         self.n_entry.pack(side="left", padx=(4, 10))
         ttk.Label(bar, text="Повторів:").pack(side="left")
         self.repeats_var = tk.IntVar(value=3)
-        ttk.Spinbox(bar, from_=1, to=5, textvariable=self.repeats_var, width=4).pack(side="left", padx=(4, 10))
-        self.exp_button = ttk.Button(bar, text="Запустити", command=self.start_experiment)
+        self.repeats_spin = ttk.Spinbox(bar, from_=1, to=5, textvariable=self.repeats_var, width=4)
+        self.repeats_spin.pack(side="left", padx=(4, 10))
+        self.exp_button = ttk.Button(bar, text="Запустити", command=self.start_experiment, takefocus=False)
         self.exp_button.pack(side="left")
         self.save_csv_button = ttk.Button(bar, text="Зберегти CSV", command=self.save_experiment_csv,
-                                          state="disabled")
+                                          state="disabled", takefocus=False)
         self.save_csv_button.pack(side="left", padx=10)
         self.exp_progress = ttk.Progressbar(self.experiment_tab, mode="determinate")
         self.exp_progress.pack(fill="x", padx=8)
@@ -136,6 +140,7 @@ class App:
             self.exp_tree.heading(col, text=heading)
             self.exp_tree.column(col, width=70, anchor="e")
         self.exp_tree.pack(side="left", fill="y")
+        self.exp_tree.bind("<<TreeviewSelect>>", self.on_exp_select)
 
         self.figure = Figure(figsize=(5, 4), layout="constrained")
         self.ax = self.figure.add_subplot()
@@ -161,6 +166,9 @@ class App:
     def clear_tab_focus(self):
         self.n_entry.selection_clear()
         self.root.focus_set()
+
+    def clear_spin_selection(self, event):
+        self.root.after_idle(event.widget.selection_clear)
 
     def apply_colors(self):
         c = COLORS[sv_ttk.get_theme()]
@@ -333,7 +341,7 @@ class App:
         else:
             sa = 1 / (self.exp_f + (1 - self.exp_f) / n)
         self.exp_rows.append({"N": n, "T": t, "S": s, "SA": sa, "E": e})
-        self.exp_tree.insert("", "end", values=(n, f"{t:.2f}", f"{s:.2f}", f"{sa:.2f}", f"{e:.2f}"))
+        self.exp_tree.insert("", "end", iid=str(n), values=(n, f"{t:.2f}", f"{s:.2f}", f"{sa:.2f}", f"{e:.2f}"))
         self.draw_chart()
 
     def handle_exp_done(self):
@@ -388,6 +396,14 @@ class App:
         x, y = self.ax.transData.transform((row["N"], row["S"]))
         return ((x - event.x) ** 2 + (y - event.y) ** 2) ** 0.5
 
+    def find_exp_row(self, n):
+        return next(r for r in self.exp_rows if r["N"] == n)
+
+    def on_exp_select(self, event):
+        selected = self.exp_tree.selection()
+        if selected:
+            self.show_point(self.find_exp_row(int(selected[0])))
+
     def on_chart_hover(self, event):
         if event.inaxes != self.ax or not self.exp_rows:
             self.hide_tooltip()
@@ -396,24 +412,31 @@ class App:
         if self.pixel_distance(nearest, event) > 20:
             self.hide_tooltip()
             return
-        if self.hover_n == nearest["N"]:
+        self.show_point(nearest)
+
+    def show_point(self, row):
+        if self.hover_n == row["N"]:
             return
-        self.hover_n = nearest["N"]
-        right = nearest["N"] > max(self.exp_n_values) / 2
-        top = nearest["S"] > self.ax.get_ylim()[1] * 0.75
-        self.tooltip.xy = (nearest["N"], nearest["S"])
+        self.hover_n = row["N"]
+        right = row["N"] > max(self.exp_n_values) / 2
+        top = row["S"] > self.ax.get_ylim()[1] * 0.75
+        self.tooltip.xy = (row["N"], row["S"])
         self.tooltip.xyann = (-14 if right else 14, -14 if top else 14)
         self.tooltip.set_ha("right" if right else "left")
         self.tooltip.set_va("top" if top else "bottom")
-        self.tooltip.set_text(f"N = {nearest['N']}\nS = {nearest['S']:.2f}\n"
-                              f"S_A = {nearest['SA']:.2f}\n"
-                              f"T = {nearest['T']:.2f} с\nE = {nearest['E']:.2f}")
+        self.tooltip.set_text(f"N = {row['N']}\nS = {row['S']:.2f}\n"
+                              f"S_A = {row['SA']:.2f}\n"
+                              f"T = {row['T']:.2f} с\nE = {row['E']:.2f}")
         self.tooltip.set_visible(True)
-        self.hover_point.set_data([nearest["N"]], [nearest["S"]])
+        self.hover_point.set_data([row["N"]], [row["S"]])
         self.hover_point.set_visible(True)
         self.canvas.draw_idle()
 
     def hide_tooltip(self):
+        selected = self.exp_tree.selection()
+        if selected:
+            self.show_point(self.find_exp_row(int(selected[0])))
+            return
         self.hover_n = None
         if self.tooltip.get_visible():
             self.tooltip.set_visible(False)
