@@ -1,13 +1,15 @@
+import csv
+import json
 import os
 import queue
 import threading
-import csv
-import json
+import sv_ttk
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
+
+from PIL import Image, ImageTk
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
-from PIL import Image, ImageTk
 
 from gui_worker import run_parallel
 from run_experiments import load_paths, measure
@@ -37,6 +39,10 @@ class App:
         self._build_table()
         self._build_details()
         self._build_experiment()
+        icon_path = os.path.join(os.path.dirname(__file__), "assets", "icon.png")
+        self.icon = tk.PhotoImage(file=icon_path)
+        self.root.iconphoto(True, self.icon)
+        sv_ttk.set_theme("light")
 
     def _build_toolbar(self):
         bar = ttk.Frame(self.process_tab, padding=8)
@@ -51,6 +57,8 @@ class App:
         self.start_button = ttk.Button(bar, text="Старт", command=self.start)
         self.start_button.pack(side="left")
         ttk.Button(bar, text="Зберегти результат", command=self.save_result).pack(side="left", padx=10)
+        self.theme_button = ttk.Button(bar, text="Темна тема", command=self.toggle_theme)
+        self.theme_button.pack(side="right")
         self.progress = ttk.Progressbar(self.process_tab, mode="determinate")
         self.progress.pack(fill="x", padx=8)
 
@@ -125,6 +133,13 @@ class App:
         self.exp_label = ttk.Label(self.experiment_tab, padding=8,
                                    text="Набір: 48 зображень з data/dataset. Натисніть Запустити")
         self.exp_label.pack(fill="x")
+
+    def toggle_theme(self):
+        sv_ttk.toggle_theme()
+        if sv_ttk.get_theme() == "dark":
+            self.theme_button.config(text="Світла тема")
+        else:
+            self.theme_button.config(text="Темна тема")
 
     def start_experiment(self):
         if self.running or self.exp_running:
