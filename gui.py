@@ -35,7 +35,6 @@ class App:
         self.experiment_tab = ttk.Frame(self.notebook)
         self.notebook.add(self.process_tab, text="Обробка")
         self.notebook.add(self.experiment_tab, text="Експеримент")
-        self.notebook.bind("<<NotebookTabChanged>>", self.on_tab_changed)
         self.paths = []
         self.rows = {}
         self.queue = queue.Queue()
@@ -53,6 +52,7 @@ class App:
         self.root.iconphoto(True, self.icon)
         sv_ttk.set_theme("light")
         self.root.after(50, self.apply_colors)
+        self.notebook.bind("<<NotebookTabChanged>>", self.on_tab_changed)
 
     def _build_toolbar(self):
         bar = ttk.Frame(self.process_tab, padding=8)
@@ -372,9 +372,11 @@ class App:
         for spine in self.ax.spines.values():
             spine.set_color(c["grid"])
         self.ax.grid(color=c["grid"], alpha=0.5)
-        self.ax.legend(facecolor=c["bg"], edgecolor=c["grid"], labelcolor=c["fg"])
+        self.ax.legend(loc="upper left", facecolor=c["bg"], edgecolor=c["grid"], labelcolor=c["fg"])
+        self.hover_point, = self.ax.plot([], [], "o", markersize=12, markerfacecolor="none",
+                                         markeredgecolor=c["line"], markeredgewidth=2)
         self.tooltip = self.ax.annotate(
-            "", xy=(0, 0), xytext=(10, 10), textcoords="offset points",
+            "", xy=(0, 0), xytext=(12, 12), textcoords="offset points", zorder=10,
             color=c["fg"], bbox=dict(boxstyle="round", fc=c["field"], ec=c["line"]))
         self.tooltip.set_visible(False)
         self.tooltip.set_in_layout(False)
@@ -388,18 +390,24 @@ class App:
         if abs(nearest["N"] - event.xdata) > 0.5:
             self.hide_tooltip()
             return
-        n_max_half = max(self.exp_n_values) / 2
+        right = event.xdata > sum(self.ax.get_xlim()) / 2
+        top = event.ydata > sum(self.ax.get_ylim()) / 2
         self.tooltip.xy = (event.xdata, event.ydata)
-        self.tooltip.xyann = (-110, 12) if nearest["N"] > n_max_half else (12, 12)
+        self.tooltip.xyann = (-12 if right else 12, -12 if top else 12)
+        self.tooltip.set_ha("right" if right else "left")
+        self.tooltip.set_va("top" if top else "bottom")
         self.tooltip.set_text(f"N = {nearest['N']}\nS = {nearest['S']:.2f}\n"
                               f"S_A = {nearest['SA']:.2f}\n"
                               f"T = {nearest['T']:.2f} с\nE = {nearest['E']:.2f}")
         self.tooltip.set_visible(True)
+        self.hover_point.set_data([nearest["N"]], [nearest["S"]])
+        self.hover_point.set_visible(True)
         self.canvas.draw_idle()
 
     def hide_tooltip(self):
         if self.tooltip.get_visible():
             self.tooltip.set_visible(False)
+            self.hover_point.set_visible(False)
             self.canvas.draw_idle()
 
     def on_select(self, event):
