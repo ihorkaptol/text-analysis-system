@@ -35,6 +35,7 @@ class App:
         self.experiment_tab = ttk.Frame(self.notebook)
         self.notebook.add(self.process_tab, text="Обробка")
         self.notebook.add(self.experiment_tab, text="Експеримент")
+        self.notebook.bind("<<NotebookTabChanged>>", self.on_tab_changed)
         self.paths = []
         self.rows = {}
         self.queue = queue.Queue()
@@ -42,6 +43,7 @@ class App:
         self.exp_running = False
         self.exp_rows = []
         self.exp_f = None
+        self.exp_n_values = [1, 2, 4, 8, 12, 16, 20]
         self._build_toolbar()
         self._build_table()
         self._build_details()
@@ -114,7 +116,8 @@ class App:
         bar.pack(fill="x")
         ttk.Label(bar, text="Значення N:").pack(side="left")
         self.n_values_var = tk.StringVar(value="1, 2, 4, 8, 12, 16, 20")
-        ttk.Entry(bar, textvariable=self.n_values_var, width=24).pack(side="left", padx=(4, 10))
+        self.n_entry = ttk.Entry(bar, textvariable=self.n_values_var, width=24)
+        self.n_entry.pack(side="left", padx=(4, 10))
         ttk.Label(bar, text="Повторів:").pack(side="left")
         self.repeats_var = tk.IntVar(value=3)
         ttk.Spinbox(bar, from_=1, to=5, textvariable=self.repeats_var, width=4).pack(side="left", padx=(4, 10))
@@ -152,6 +155,13 @@ class App:
             self.theme_button.config(text="Темна тема")
         self.root.after(50, self.apply_colors)
 
+    def on_tab_changed(self, event):
+        self.root.after_idle(self.clear_tab_focus)
+
+    def clear_tab_focus(self):
+        self.n_entry.selection_clear()
+        self.notebook.focus_set()
+
     def apply_colors(self):
         c = COLORS[sv_ttk.get_theme()]
         self.details.config(bg=c["field"], fg=c["fg"], insertbackground=c["fg"],
@@ -183,6 +193,7 @@ class App:
         self.start_button.config(state="disabled")
         self.exp_rows = []
         self.exp_f = None
+        self.exp_n_values = n_values
         self.exp_tree.delete(*self.exp_tree.get_children())
         self.exp_progress.config(maximum=len(n_values) * repeats, value=0)
         self.exp_label.config(text=f"Експеримент: {len(paths)} зображень, N = {n_values}, {repeats} прогони...")
@@ -353,10 +364,10 @@ class App:
         self.ax.plot(ns, sas, ":", color="#d08a2e", label="Амдал")
         self.ax.set_xlabel("N, процесів", color=c["fg"])
         self.ax.set_ylabel("Прискорення S", color=c["fg"])
-        self.ax.set_xticks(ns or [1, 2, 4, 8, 12, 16, 20])
-        if not ns:
-            self.ax.set_xlim(0, 21)
-            self.ax.set_ylim(0, 20)
+        n_max = max(self.exp_n_values)
+        self.ax.set_xticks(self.exp_n_values)
+        self.ax.set_xlim(0, n_max + 1)
+        self.ax.set_ylim(0, n_max + 1)
         self.ax.tick_params(colors=c["fg"])
         for spine in self.ax.spines.values():
             spine.set_color(c["grid"])
@@ -366,6 +377,7 @@ class App:
             "", xy=(0, 0), xytext=(10, 10), textcoords="offset points",
             color=c["fg"], bbox=dict(boxstyle="round", fc=c["field"], ec=c["line"]))
         self.tooltip.set_visible(False)
+        self.tooltip.set_in_layout(False)
         self.canvas.draw()
 
     def on_chart_hover(self, event):
@@ -376,8 +388,9 @@ class App:
         if abs(nearest["N"] - event.xdata) > 0.5:
             self.hide_tooltip()
             return
-        self.tooltip.xy = (nearest["N"], nearest["S"])
-        self.tooltip.xyann = (-110, -80) if nearest["N"] > 10 else (10, -80)
+        n_max_half = max(self.exp_n_values) / 2
+        self.tooltip.xy = (event.xdata, event.ydata)
+        self.tooltip.xyann = (-110, 12) if nearest["N"] > n_max_half else (12, 12)
         self.tooltip.set_text(f"N = {nearest['N']}\nS = {nearest['S']:.2f}\n"
                               f"S_A = {nearest['SA']:.2f}\n"
                               f"T = {nearest['T']:.2f} с\nE = {nearest['E']:.2f}")
