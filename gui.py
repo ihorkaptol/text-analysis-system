@@ -41,6 +41,7 @@ class App:
         self.running = False
         self.exp_running = False
         self.exp_rows = []
+        self.exp_f = None
         self._build_toolbar()
         self._build_table()
         self._build_details()
@@ -127,8 +128,8 @@ class App:
 
         body = ttk.Frame(self.experiment_tab, padding=8)
         body.pack(fill="both", expand=True)
-        self.exp_tree = ttk.Treeview(body, columns=("n", "t", "s", "e"), show="headings")
-        for col, heading in zip(("n", "t", "s", "e"), ("N", "T, с", "S", "E")):
+        self.exp_tree = ttk.Treeview(body, columns=("n", "t", "s", "sa", "e"), show="headings")
+        for col, heading in zip(("n", "t", "s", "sa", "e"), ("N", "T, с", "S", "SA", "E")):
             self.exp_tree.heading(col, text=heading)
             self.exp_tree.column(col, width=70, anchor="e")
         self.exp_tree.pack(side="left", fill="y")
@@ -181,6 +182,7 @@ class App:
         self.save_csv_button.config(state="disabled")
         self.start_button.config(state="disabled")
         self.exp_rows = []
+        self.exp_f = None
         self.exp_tree.delete(*self.exp_tree.get_children())
         self.exp_progress.config(maximum=len(n_values) * repeats, value=0)
         self.exp_label.config(text=f"Експеримент: {len(paths)} зображень, N = {n_values}, {repeats} прогони...")
@@ -313,8 +315,14 @@ class App:
         t1 = self.exp_rows[0]["T"] if self.exp_rows else t
         s = t1 / t
         e = s / n
-        self.exp_rows.append({"N": n, "T": t, "S": s, "E": e})
-        self.exp_tree.insert("", "end", values=(n, f"{t:.2f}", f"{s:.2f}", f"{e:.2f}"))
+        if self.exp_f is None and n > 1:
+            self.exp_f = max(0.0, (n / s - 1) / (n - 1))
+        if self.exp_f is None:
+            sa = 1.0
+        else:
+            sa = 1 / (self.exp_f + (1 - self.exp_f) / n)
+        self.exp_rows.append({"N": n, "T": t, "S": s, "SA": sa, "E": e})
+        self.exp_tree.insert("", "end", values=(n, f"{t:.2f}", f"{s:.2f}", f"{sa:.2f}", f"{e:.2f}"))
         self.draw_chart()
 
     def handle_exp_done(self):
@@ -336,11 +344,13 @@ class App:
         c = COLORS[sv_ttk.get_theme()]
         ns = [r["N"] for r in self.exp_rows]
         ss = [r["S"] for r in self.exp_rows]
+        sas = [r["SA"] for r in self.exp_rows]
         self.ax.clear()
         self.figure.set_facecolor(c["bg"])
         self.ax.set_facecolor(c["bg"])
         self.ax.plot(ns, ns, "--", color="#9aa5a1", label="ідеал S = N")
         self.ax.plot(ns, ss, "o-", color=c["line"], label="виміряно")
+        self.ax.plot(ns, sas, ":", color="#d08a2e", label="Амдал")
         self.ax.set_xlabel("N, процесів", color=c["fg"])
         self.ax.set_ylabel("Прискорення S", color=c["fg"])
         self.ax.set_xticks(ns or [1, 2, 4, 8, 12, 16, 20])
@@ -367,8 +377,9 @@ class App:
             self.hide_tooltip()
             return
         self.tooltip.xy = (nearest["N"], nearest["S"])
-        self.tooltip.xyann = (-110, 10) if nearest["N"] > 10 else (10, 10)
+        self.tooltip.xyann = (-110, -80) if nearest["N"] > 10 else (10, -80)
         self.tooltip.set_text(f"N = {nearest['N']}\nS = {nearest['S']:.2f}\n"
+                              f"S_A = {nearest['SA']:.2f}\n"
                               f"T = {nearest['T']:.2f} с\nE = {nearest['E']:.2f}")
         self.tooltip.set_visible(True)
         self.canvas.draw_idle()
