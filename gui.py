@@ -137,6 +137,7 @@ class App:
         self.ax = self.figure.add_subplot()
         self.canvas = FigureCanvasTkAgg(self.figure, master=body)
         self.canvas.get_tk_widget().pack(side="left", fill="both", expand=True, padx=(8, 0))
+        self.canvas.mpl_connect("motion_notify_event", self.on_chart_hover)
 
         self.exp_label = ttk.Label(self.experiment_tab, padding=8,
                                    text="Набір: 48 зображень з data/dataset. Натисніть Запустити")
@@ -351,7 +352,31 @@ class App:
             spine.set_color(c["grid"])
         self.ax.grid(color=c["grid"], alpha=0.5)
         self.ax.legend(facecolor=c["bg"], edgecolor=c["grid"], labelcolor=c["fg"])
+        self.tooltip = self.ax.annotate(
+            "", xy=(0, 0), xytext=(10, 10), textcoords="offset points",
+            color=c["fg"], bbox=dict(boxstyle="round", fc=c["field"], ec=c["line"]))
+        self.tooltip.set_visible(False)
         self.canvas.draw()
+
+    def on_chart_hover(self, event):
+        if event.inaxes != self.ax or not self.exp_rows:
+            self.hide_tooltip()
+            return
+        nearest = min(self.exp_rows, key=lambda r: abs(r["N"] - event.xdata))
+        if abs(nearest["N"] - event.xdata) > 0.5:
+            self.hide_tooltip()
+            return
+        self.tooltip.xy = (nearest["N"], nearest["S"])
+        self.tooltip.xyann = (-110, 10) if nearest["N"] > 10 else (10, 10)
+        self.tooltip.set_text(f"N = {nearest['N']}\nS = {nearest['S']:.2f}\n"
+                              f"T = {nearest['T']:.2f} с\nE = {nearest['E']:.2f}")
+        self.tooltip.set_visible(True)
+        self.canvas.draw_idle()
+
+    def hide_tooltip(self):
+        if self.tooltip.get_visible():
+            self.tooltip.set_visible(False)
+            self.canvas.draw_idle()
 
     def on_select(self, event):
         selected = self.tree.selection()
