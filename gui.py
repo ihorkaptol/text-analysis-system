@@ -160,7 +160,7 @@ class App:
 
     def clear_tab_focus(self):
         self.n_entry.selection_clear()
-        self.notebook.focus_set()
+        self.root.focus_set()
 
     def apply_colors(self):
         c = COLORS[sv_ttk.get_theme()]
@@ -376,24 +376,33 @@ class App:
         self.hover_point, = self.ax.plot([], [], "o", markersize=12, markerfacecolor="none",
                                          markeredgecolor=c["line"], markeredgewidth=2)
         self.tooltip = self.ax.annotate(
-            "", xy=(0, 0), xytext=(12, 12), textcoords="offset points", zorder=10,
-            color=c["fg"], bbox=dict(boxstyle="round", fc=c["field"], ec=c["line"]))
+            "", xy=(0, 0), xytext=(14, 14), textcoords="offset points", zorder=10,
+            multialignment="left", color=c["fg"],
+            bbox=dict(boxstyle="round", fc=c["field"], ec=c["line"]))
         self.tooltip.set_visible(False)
         self.tooltip.set_in_layout(False)
+        self.hover_n = None
         self.canvas.draw()
+
+    def pixel_distance(self, row, event):
+        x, y = self.ax.transData.transform((row["N"], row["S"]))
+        return ((x - event.x) ** 2 + (y - event.y) ** 2) ** 0.5
 
     def on_chart_hover(self, event):
         if event.inaxes != self.ax or not self.exp_rows:
             self.hide_tooltip()
             return
-        nearest = min(self.exp_rows, key=lambda r: abs(r["N"] - event.xdata))
-        if abs(nearest["N"] - event.xdata) > 0.5:
+        nearest = min(self.exp_rows, key=lambda r: self.pixel_distance(r, event))
+        if self.pixel_distance(nearest, event) > 20:
             self.hide_tooltip()
             return
-        right = event.xdata > sum(self.ax.get_xlim()) / 2
-        top = event.ydata > sum(self.ax.get_ylim()) / 2
-        self.tooltip.xy = (event.xdata, event.ydata)
-        self.tooltip.xyann = (-12 if right else 12, -12 if top else 12)
+        if self.hover_n == nearest["N"]:
+            return
+        self.hover_n = nearest["N"]
+        right = nearest["N"] > max(self.exp_n_values) / 2
+        top = nearest["S"] > self.ax.get_ylim()[1] * 0.75
+        self.tooltip.xy = (nearest["N"], nearest["S"])
+        self.tooltip.xyann = (-14 if right else 14, -14 if top else 14)
         self.tooltip.set_ha("right" if right else "left")
         self.tooltip.set_va("top" if top else "bottom")
         self.tooltip.set_text(f"N = {nearest['N']}\nS = {nearest['S']:.2f}\n"
@@ -405,6 +414,7 @@ class App:
         self.canvas.draw_idle()
 
     def hide_tooltip(self):
+        self.hover_n = None
         if self.tooltip.get_visible():
             self.tooltip.set_visible(False)
             self.hover_point.set_visible(False)
