@@ -1,6 +1,6 @@
 import math
 
-from mm_n import characteristics, load
+from textsys.queueing import characteristics, load
 
 IMAGES = 48
 MEASURED = {1: 10.84, 2: 5.65, 4: 3.09, 8: 2.28, 12: 2.12, 16: 2.21, 20: 2.38}

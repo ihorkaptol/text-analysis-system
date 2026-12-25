@@ -1,13 +1,11 @@
 import csv
 import time
-from pathlib import Path
 
 from PIL import Image
 
-from ocr import SAMPLES_DIR
-from pipeline import Pipeline, setup_logging
+from textsys.paths import RESULTS_DIR, SAMPLES_DIR
+from textsys.pipeline import Pipeline, setup_logging
 
-RESULTS_DIR = Path(__file__).parent / "results"
 BAD_DIR = RESULTS_DIR / "bad_inputs"
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg"}
 REPEATS = 3

@@ -1,7 +1,7 @@
 from matplotlib.figure import Figure
 
-from mm_n_report import MEASURED
-from run_sequential import RESULTS_DIR
+from scripts.mm_n_report import MEASURED
+from textsys.paths import RESULTS_DIR
 
 
 def speedup(t1, tn):

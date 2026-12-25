@@ -1,13 +1,12 @@
 import csv
-from pathlib import Path
 
 from PIL import Image
 
-from ocr import SAMPLES_DIR, mean_confidence, ocr_image
-from preprocessing import preprocess
+from textsys.ocr import mean_confidence, ocr_image
+from textsys.paths import DATA_DIR, RESULTS_DIR, SAMPLES_DIR
+from textsys.preprocessing import preprocess
 
-RESULTS_DIR = Path(__file__).parent / "results"
-PROCESSED_DIR = SAMPLES_DIR.parent / "processed"
+PROCESSED_DIR = DATA_DIR / "processed"
 VARIANTS = {
     "original": [],
     "otsu": ["gray", "otsu"],

@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-DATASET_DIR = Path(__file__).parent / "data" / "dataset"
+from textsys.paths import DATASET_DIR
 FONTS_DIR = Path(r"C:\Windows\Fonts")
 FONTS = {
     "arial": "arial.ttf",

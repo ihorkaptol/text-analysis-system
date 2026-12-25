@@ -1,27 +1,12 @@
 import csv
 import os
 import statistics
-from pathlib import Path
 
-from generate_dataset import DATASET_DIR
-from gui_worker import run_parallel
+from textsys.experiment import load_paths, measure
+from textsys.paths import RESULTS_DIR
 
-RESULTS_DIR = Path(__file__).parent / "results"
 N_VALUES = [1, 2, 4, 8, 12, 16, 20]
 REPEATS = 3
-
-
-def load_paths():
-    with open(DATASET_DIR / "manifest.csv", encoding="utf-8") as f:
-        return [DATASET_DIR / row["file"] for row in csv.DictReader(f)]
-
-
-def measure(paths, n_workers):
-    rows = []
-    total = run_parallel(paths, n_workers, on_result=rows.append)
-    ok = sum(1 for r in rows if r["status"] == "ok")
-    return total, ok
-
 
 if __name__ == "__main__":
     RESULTS_DIR.mkdir(exist_ok=True)
