@@ -56,6 +56,8 @@ class App:
         for spin in (self.workers_spin, self.repeats_spin):
             spin.bind("<<Increment>>", self.clear_spin_selection)
             spin.bind("<<Decrement>>", self.clear_spin_selection)
+            spin.bind("<ButtonRelease-1>", self.on_spin_release)
+        self.root.after(100, self.clear_tab_focus)
 
     def _build_toolbar(self):
         bar = ttk.Frame(self.process_tab, padding=8)
@@ -164,11 +166,16 @@ class App:
         self.root.after_idle(self.clear_tab_focus)
 
     def clear_tab_focus(self):
-        self.n_entry.selection_clear()
+        for widget in (self.n_entry, self.workers_spin, self.repeats_spin):
+            widget.selection_clear()
         self.root.focus_set()
 
     def clear_spin_selection(self, event):
         self.root.after_idle(event.widget.selection_clear)
+
+    def on_spin_release(self, event):
+        if "arrow" in event.widget.identify(event.x, event.y):
+            self.root.after_idle(event.widget.selection_clear)
 
     def apply_colors(self):
         c = COLORS[sv_ttk.get_theme()]
