@@ -16,6 +16,12 @@ from run_experiments import load_paths, measure
 
 COLUMNS = ("file", "status", "words", "language", "confidence", "time")
 HEADINGS = ("Файл", "Статус", "Слів", "Мова", "Впевн., %", "Час, с")
+COLORS = {
+    "light": {"bg": "#fafafa", "fg": "#1c1c1c", "border": "#d0d0d0", "line": "#1f6f5c", "grid": "#c8c8c8",
+              "field": "#ffffff"},
+    "dark": {"bg": "#1c1c1c", "fg": "#e6e6e6", "border": "#3a3a3a", "line": "#4cc2a0", "grid": "#4a4a4a",
+             "field": "#2b2b2b"},
+}
 
 
 class App:
@@ -43,6 +49,7 @@ class App:
         self.icon = tk.PhotoImage(file=icon_path)
         self.root.iconphoto(True, self.icon)
         sv_ttk.set_theme("light")
+        self.root.after(50, self.apply_colors)
 
     def _build_toolbar(self):
         bar = ttk.Frame(self.process_tab, padding=8)
@@ -90,12 +97,13 @@ class App:
         self.search_label.pack(side="left", padx=10)
         content = ttk.Frame(frame)
         content.pack(fill="both", expand=True)
-        self.details = tk.Text(content, width=1, height=6, wrap="word", relief="solid", borderwidth=1)
+        self.details = tk.Text(content, width=1, height=6, wrap="word", relief="flat", borderwidth=0,
+                               highlightthickness=1, padx=6, pady=6)
         self.details.pack(side="left", fill="both", expand=True)
         self.preview_label = ttk.Label(content, text="Тут з'явиться\nзображення", anchor="center", width=40)
         self.preview_label.pack(side="right", fill="y", padx=(8, 0))
         self.preview_photo = None
-        self.details.tag_config("match", background="#ffe58a")
+        self.details.tag_config("match", background="#ffe58a", foreground="#1c1c1c")
         self.summary_label = ttk.Label(self.process_tab, text="Виберіть зображення для обробки та натисніть Старт",
                                        padding=8)
         self.summary_label.pack(fill="x")
@@ -140,6 +148,14 @@ class App:
             self.theme_button.config(text="Світла тема")
         else:
             self.theme_button.config(text="Темна тема")
+        self.root.after(50, self.apply_colors)
+
+    def apply_colors(self):
+        c = COLORS[sv_ttk.get_theme()]
+        self.details.config(bg=c["field"], fg=c["fg"], insertbackground=c["fg"],
+                            highlightbackground=c["border"], highlightcolor=c["line"])
+        self.canvas.get_tk_widget().config(bg=c["bg"])
+        self.draw_chart()
 
     def start_experiment(self):
         if self.running or self.exp_running:
@@ -316,16 +332,25 @@ class App:
         messagebox.showerror("Помилка експерименту", message)
 
     def draw_chart(self):
+        c = COLORS[sv_ttk.get_theme()]
         ns = [r["N"] for r in self.exp_rows]
         ss = [r["S"] for r in self.exp_rows]
         self.ax.clear()
+        self.figure.set_facecolor(c["bg"])
+        self.ax.set_facecolor(c["bg"])
         self.ax.plot(ns, ns, "--", color="#9aa5a1", label="ідеал S = N")
-        self.ax.plot(ns, ss, "o-", color="#1f6f5c", label="виміряно")
-        self.ax.set_xlabel("N, процесів")
-        self.ax.set_ylabel("Прискорення S")
-        self.ax.set_xticks(ns)
-        self.ax.grid(alpha=0.3)
-        self.ax.legend()
+        self.ax.plot(ns, ss, "o-", color=c["line"], label="виміряно")
+        self.ax.set_xlabel("N, процесів", color=c["fg"])
+        self.ax.set_ylabel("Прискорення S", color=c["fg"])
+        self.ax.set_xticks(ns or [1, 2, 4, 8, 12, 16, 20])
+        if not ns:
+            self.ax.set_xlim(0, 21)
+            self.ax.set_ylim(0, 20)
+        self.ax.tick_params(colors=c["fg"])
+        for spine in self.ax.spines.values():
+            spine.set_color(c["grid"])
+        self.ax.grid(color=c["grid"], alpha=0.5)
+        self.ax.legend(facecolor=c["bg"], edgecolor=c["grid"], labelcolor=c["fg"])
         self.canvas.draw()
 
     def on_select(self, event):
