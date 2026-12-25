@@ -24,6 +24,52 @@ COLORS = {
 }
 
 
+class ImageViewer:
+    def __init__(self, parent, path, bg):
+        self.image = Image.open(path)
+        self.image.load()
+        self.window = tk.Toplevel(parent)
+        self.window.title(os.path.basename(path))
+        self.window.geometry("900x700")
+        self.max_scale = min(4.0, 6000 / max(self.image.size))
+        self.scale = 1.0
+        self.photo = None
+        self.item = None
+        self.canvas = tk.Canvas(self.window, bg=bg, highlightthickness=0)
+        self.canvas.pack(fill="both", expand=True)
+        self.canvas.bind("<MouseWheel>", self.on_wheel)
+        self.canvas.bind("<ButtonPress-1>", self.on_press)
+        self.canvas.bind("<B1-Motion>", self.on_drag)
+        self.canvas.bind("<Double-Button-1>", self.fit)
+        self.window.after(50, self.fit)
+
+    def fit(self, event=None):
+        w, h = self.canvas.winfo_width(), self.canvas.winfo_height()
+        self.scale = min(w / self.image.width, h / self.image.height, 1.0)
+        self.render(w / 2, h / 2)
+
+    def render(self, cx, cy):
+        size = (max(1, int(self.image.width * self.scale)), max(1, int(self.image.height * self.scale)))
+        self.photo = ImageTk.PhotoImage(self.image.resize(size, Image.BILINEAR))
+        self.canvas.delete("all")
+        self.item = self.canvas.create_image(cx, cy, image=self.photo)
+
+    def on_wheel(self, event):
+        factor = 1.25 if event.delta > 0 else 0.8
+        new_scale = min(max(self.scale * factor, 0.1), self.max_scale)
+        ratio = new_scale / self.scale
+        x, y = self.canvas.coords(self.item)
+        self.scale = new_scale
+        self.render(event.x + (x - event.x) * ratio, event.y + (y - event.y) * ratio)
+
+    def on_press(self, event):
+        self.drag_x, self.drag_y = event.x, event.y
+
+    def on_drag(self, event):
+        self.canvas.move(self.item, event.x - self.drag_x, event.y - self.drag_y)
+        self.drag_x, self.drag_y = event.x, event.y
+
+
 class App:
     def __init__(self, root):
         self.root = root
@@ -108,8 +154,13 @@ class App:
         self.details = tk.Text(content, width=1, height=6, wrap="word", relief="flat", borderwidth=0,
                                highlightthickness=1, padx=6, pady=6)
         self.details.pack(side="left", fill="both", expand=True)
-        self.preview_label = ttk.Label(content, text="Тут з'явиться\nзображення", anchor="center", width=40)
-        self.preview_label.pack(side="right", fill="y", padx=(8, 0))
+        self.details.config(state="disabled")
+        side = ttk.Frame(content)
+        side.pack(side="right", fill="y", padx=(8, 0))
+        self.preview_label = ttk.Label(side, text="Тут з'явиться\nзображення", anchor="center", width=40)
+        self.preview_label.pack(fill="both", expand=True)
+        self.preview_label.bind("<Double-Button-1>", self.open_viewer)
+        ttk.Button(side, text="Збільшити", command=self.open_viewer, takefocus=False).pack(fill="x", pady=(6, 0))
         self.preview_photo = None
         self.details.tag_config("match", background="#ffe58a", foreground="#1c1c1c")
         self.summary_label = ttk.Label(self.process_tab, text="Виберіть зображення для обробки та натисніть Старт",
@@ -450,15 +501,20 @@ class App:
             self.hover_point.set_visible(False)
             self.canvas.draw_idle()
 
+    def set_details(self, text):
+        self.details.config(state="normal")
+        self.details.delete("1.0", "end")
+        self.details.insert("end", text)
+        self.details.config(state="disabled")
+
     def on_select(self, event):
         selected = self.tree.selection()
         if not selected:
             return
         row = self.rows.get(selected[0])
         self.show_preview(selected[0])
-        self.details.delete("1.0", "end")
         if row is None:
-            self.details.insert("end", "Цю заявку ще не оброблено.")
+            self.set_details("Цю заявку ще не оброблено.")
             return
         stats = row["stats"]
         lines = [f"Файл: {row['file']}   статус: {row['status']}   процес: {row['worker']}"]
@@ -470,7 +526,7 @@ class App:
             lines.append("Найчастіші слова: " + ", ".join(f"{w} ({c})" for w, c in row['top_words']))
         lines.append("")
         lines.append(row['text'])
-        self.details.insert("end", "\n".join(lines))
+        self.set_details("\n".join(lines))
         self.search_text()
 
     def save_result(self):
@@ -526,8 +582,23 @@ class App:
         self.preview_photo = ImageTk.PhotoImage(image)
         self.preview_label.config(image=self.preview_photo, text="")
 
+    def open_viewer(self, event=None):
+        selected = self.tree.selection()
+        if not selected:
+            messagebox.showwarning("Немає зображення", "Виберіть зображення в таблиці")
+            return
+        try:
+            ImageViewer(self.root, selected[0], COLORS[sv_ttk.get_theme()]["bg"])
+        except OSError:
+            messagebox.showerror("Помилка", "Зображення не відкривається")
+
 
 if __name__ == "__main__":
+    try:
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("khnure.textsys.gui")
+    except (ImportError, AttributeError):
+        pass
     root = tk.Tk()
     app = App(root)
     root.mainloop()
