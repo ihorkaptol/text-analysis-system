@@ -44,9 +44,9 @@ class App:
         self._build_table()
         self._build_details()
         self._build_experiment()
-        self.icon = tk.PhotoImage(file=str(ASSETS_DIR / "icon.png"))
+        self.icon = tk.PhotoImage(master=self.root, file=str(ASSETS_DIR / "icon.png"))
         self.root.iconphoto(True, self.icon)
-        sv_ttk.set_theme("light")
+        sv_ttk.set_theme("light", self.root)
         self.root.after(50, self.apply_colors)
         self.notebook.bind("<<NotebookTabChanged>>", self.on_tab_changed)
         for spin in (self.workers_spin, self.repeats_spin):
@@ -62,7 +62,7 @@ class App:
         self.files_label = ttk.Label(bar, text="Файлів: 0")
         self.files_label.pack(side="left", padx=10)
         ttk.Label(bar, text="Процесів:").pack(side="left")
-        self.workers_var = tk.IntVar(value=min(4, os.cpu_count() or 1))
+        self.workers_var = tk.IntVar(master=self.root, value=min(4, os.cpu_count() or 1))
         self.workers_spin = ttk.Spinbox(bar, from_=1, to=os.cpu_count() or 1, textvariable=self.workers_var, width=4)
         self.workers_spin.pack(side="left", padx=(4, 10))
         self.start_button = ttk.Button(bar, text="Старт", command=self.start, takefocus=False)
@@ -92,7 +92,7 @@ class App:
         search_bar = ttk.Frame(frame)
         search_bar.pack(fill="x", pady=(0, 6))
         ttk.Label(search_bar, text="Пошук у тексті:").pack(side="left")
-        self.search_var = tk.StringVar()
+        self.search_var = tk.StringVar(master=self.root)
         entry = ttk.Entry(search_bar, textvariable=self.search_var, width=30)
         entry.pack(side="left", padx=(4, 6))
         entry.bind("<Return>", self.search_text)
@@ -121,11 +121,11 @@ class App:
         bar = ttk.Frame(self.experiment_tab, padding=8)
         bar.pack(fill="x")
         ttk.Label(bar, text="Значення N:").pack(side="left")
-        self.n_values_var = tk.StringVar(value="1, 2, 4, 8, 12, 16, 20")
+        self.n_values_var = tk.StringVar(master=self.root, value="1, 2, 4, 8, 12, 16, 20")
         self.n_entry = ttk.Entry(bar, textvariable=self.n_values_var, width=24)
         self.n_entry.pack(side="left", padx=(4, 10))
         ttk.Label(bar, text="Повторів:").pack(side="left")
-        self.repeats_var = tk.IntVar(value=3)
+        self.repeats_var = tk.IntVar(master=self.root, value=3)
         self.repeats_spin = ttk.Spinbox(bar, from_=1, to=5, textvariable=self.repeats_var, width=4)
         self.repeats_spin.pack(side="left", padx=(4, 10))
         self.exp_button = ttk.Button(bar, text="Запустити", command=self.start_experiment, takefocus=False)
@@ -156,12 +156,13 @@ class App:
         self.exp_label.pack(fill="x")
 
     def toggle_theme(self):
-        sv_ttk.toggle_theme()
-        if sv_ttk.get_theme() == "dark":
-            self.theme_button.config(text="Світла тема")
-        else:
-            self.theme_button.config(text="Темна тема")
+        new = "light" if self.theme() == "dark" else "dark"
+        sv_ttk.set_theme(new, self.root)
+        self.theme_button.config(text="Світла тема" if new == "dark" else "Темна тема")
         self.root.after(50, self.apply_colors)
+
+    def theme(self):
+        return sv_ttk.get_theme(self.root)
 
     def on_tab_changed(self, event):
         self.root.after_idle(self.clear_tab_focus)
@@ -179,7 +180,7 @@ class App:
             self.root.after_idle(event.widget.selection_clear)
 
     def apply_colors(self):
-        c = COLORS[sv_ttk.get_theme()]
+        c = COLORS[self.theme()]
         self.details.config(bg=c["field"], fg=c["fg"], insertbackground=c["fg"],
                             highlightbackground=c["border"], highlightcolor=c["line"])
         self.canvas.get_tk_widget().config(bg=c["bg"])
@@ -368,7 +369,7 @@ class App:
         messagebox.showerror("Помилка експерименту", message)
 
     def draw_chart(self):
-        c = COLORS[sv_ttk.get_theme()]
+        c = COLORS[self.theme()]
         ns = [r["N"] for r in self.exp_rows]
         ss = [r["S"] for r in self.exp_rows]
         sas = [r["SA"] for r in self.exp_rows]
@@ -529,7 +530,7 @@ class App:
             self.preview_photo = None
             self.preview_label.config(image="", text="Зображення\nне відкривається")
             return
-        self.preview_photo = ImageTk.PhotoImage(image)
+        self.preview_photo = ImageTk.PhotoImage(image, master=self.root)
         self.preview_label.config(image=self.preview_photo, text="")
 
     def open_viewer(self, event=None):
@@ -538,6 +539,6 @@ class App:
             messagebox.showwarning("Немає зображення", "Виберіть зображення в таблиці")
             return
         try:
-            ImageViewer(self.root, selected[0], COLORS[sv_ttk.get_theme()]["bg"])
+            ImageViewer(self.root, selected[0], COLORS[self.theme()]["bg"])
         except OSError:
             messagebox.showerror("Помилка", "Зображення не відкривається")

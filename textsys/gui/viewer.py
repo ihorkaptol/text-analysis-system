@@ -30,7 +30,7 @@ class ImageViewer:
 
     def render(self, cx, cy):
         size = (max(1, int(self.image.width * self.scale)), max(1, int(self.image.height * self.scale)))
-        self.photo = ImageTk.PhotoImage(self.image.resize(size, Image.BILINEAR))
+        self.photo = ImageTk.PhotoImage(self.image.resize(size, Image.BILINEAR), master=self.window)
         self.canvas.delete("all")
         self.item = self.canvas.create_image(cx, cy, image=self.photo)
 
