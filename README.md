@@ -19,7 +19,7 @@ Built as a coursework project for the "Computer Systems" course at Kharkiv Natio
 ## Requirements
 
 - Windows 10/11 (the dataset generator uses fonts from `C:\Windows\Fonts`)
-- Python 3.12 or newer (developed on 3.15)
+- Python 3.15 (developed and tested on this version)
 - [Tesseract OCR 5](https://github.com/UB-Mannheim/tesseract/wiki) with the `ukr` and `eng` language data, added to `PATH`
 
 ## Installation
