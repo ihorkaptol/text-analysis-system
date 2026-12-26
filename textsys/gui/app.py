@@ -21,6 +21,15 @@ COLUMNS = ("file", "status", "words", "language", "confidence", "time")
 HEADINGS = ("Файл", "Статус", "Слів", "Мова", "Впевн., %", "Час, с")
 
 
+def default_n_values():
+    """Series of N for the experiment, limited by the logical CPUs of this computer."""
+    cpu = os.cpu_count() or 1
+    values = [n for n in (1, 2, 4, 8, 12, 16, 20) if n <= cpu]
+    if values[-1] < cpu:
+        values.append(cpu)
+    return values
+
+
 class App:
     def __init__(self, root):
         self.root = root
@@ -39,7 +48,7 @@ class App:
         self.exp_running = False
         self.exp_rows = []
         self.exp_f = None
-        self.exp_n_values = [1, 2, 4, 8, 12, 16, 20]
+        self.exp_n_values = default_n_values()
         self._build_toolbar()
         self._build_table()
         self._build_details()
@@ -121,7 +130,7 @@ class App:
         bar = ttk.Frame(self.experiment_tab, padding=8)
         bar.pack(fill="x")
         ttk.Label(bar, text="Значення N:").pack(side="left")
-        self.n_values_var = tk.StringVar(master=self.root, value="1, 2, 4, 8, 12, 16, 20")
+        self.n_values_var = tk.StringVar(master=self.root, value=", ".join(str(n) for n in self.exp_n_values))
         self.n_entry = ttk.Entry(bar, textvariable=self.n_values_var, width=24)
         self.n_entry.pack(side="left", padx=(4, 10))
         ttk.Label(bar, text="Повторів:").pack(side="left")
@@ -198,6 +207,13 @@ class App:
         n_values = sorted(set(n_values))
         if n_values[0] != 1:
             messagebox.showerror("Помилка", "Список має містити N = 1: від нього рахується прискорення")
+            return
+        cpu = os.cpu_count() or 1
+        too_many = [n for n in n_values if n > cpu]
+        if too_many and not messagebox.askyesno(
+                "Забагато процесів",
+                f"На цьому комп'ютері {cpu} логічних процесорів. N = {too_many} не дадуть "
+                f"додаткового прискорення, а експеримент триватиме довше. Продовжити?"):
             return
         try:
             paths = load_paths()
