@@ -202,23 +202,27 @@ class App:
             n_values = [int(part) for part in self.n_values_var.get().split(",")]
             repeats = int(self.repeats_var.get())
         except (tk.TclError, ValueError):
-            messagebox.showerror("Помилка", "N мають бути цілими числами через кому, наприклад 1, 2, 4")
+            messagebox.showerror("Помилка", "N мають бути цілими числами через кому, наприклад 1, 2, 4",
+                                 parent=self.root)
             return
         n_values = sorted(set(n_values))
         if n_values[0] != 1:
-            messagebox.showerror("Помилка", "Список має містити N = 1: від нього рахується прискорення")
+            messagebox.showerror("Помилка", "Список має містити N = 1: від нього рахується прискорення",
+                                 parent=self.root)
             return
         cpu = os.cpu_count() or 1
         too_many = [n for n in n_values if n > cpu]
         if too_many and not messagebox.askyesno(
                 "Забагато процесів",
                 f"На цьому комп'ютері {cpu} логічних процесорів. N = {too_many} не дадуть "
-                f"додаткового прискорення, а експеримент триватиме довше. Продовжити?"):
+                f"додаткового прискорення, а експеримент триватиме довше. Продовжити?",
+                parent=self.root):
             return
         try:
             paths = load_paths()
         except FileNotFoundError:
-            messagebox.showerror("Немає набору", "Спершу згенеруйте набір: python -m scripts.generate_dataset")
+            messagebox.showerror("Немає набору", "Спершу згенеруйте набір: python -m scripts.generate_dataset",
+                                 parent=self.root)
             return
         self.exp_running = True
         self.exp_button.config(state="disabled")
@@ -249,6 +253,7 @@ class App:
 
     def save_experiment_csv(self):
         path = filedialog.asksaveasfilename(
+            parent=self.root,
             title="Зберегти результати експерименту",
             defaultextension=".csv",
             initialfile="experiment.csv",
@@ -264,6 +269,7 @@ class App:
 
     def choose_files(self):
         paths = filedialog.askopenfilenames(
+            parent=self.root,
             title="Оберіть зображення",
             filetypes=[("Зображення", "*.png *.jpg *.jpeg"), ("Усі файли", "*.*")],
         )
@@ -280,12 +286,12 @@ class App:
         if self.running:
             return
         if not self.paths:
-            messagebox.showwarning("Немає файлів", "Спершу оберіть зображення")
+            messagebox.showwarning("Немає файлів", "Спершу оберіть зображення", parent=self.root)
             return
         try:
             n_workers = int(self.workers_var.get())
         except (tk.TclError, ValueError):
-            messagebox.showerror("Помилка", "Кількість процесів має бути цілим числом")
+            messagebox.showerror("Помилка", "Кількість процесів має бути цілим числом", parent=self.root)
             return
         self.running = True
         self.start_button.config(state="disabled")
@@ -332,7 +338,7 @@ class App:
         self.running = False
         self.start_button.config(state="normal")
         self.summary_label.config(text="Помилка: " + message)
-        messagebox.showerror("Помилка обробки", message)
+        messagebox.showerror("Помилка обробки", message, parent=self.root)
 
     def handle_result(self, row):
         self.rows[row["path"]] = row
@@ -382,7 +388,7 @@ class App:
         self.exp_button.config(state="normal")
         self.start_button.config(state="normal")
         self.exp_label.config(text="Помилка: " + message)
-        messagebox.showerror("Помилка експерименту", message)
+        messagebox.showerror("Помилка експерименту", message, parent=self.root)
 
     def draw_chart(self):
         c = COLORS[self.theme()]
@@ -500,10 +506,11 @@ class App:
         selected = self.tree.selection()
         row = self.rows.get(selected[0]) if selected else None
         if row is None:
-            messagebox.showwarning("Немає результату", "Виберіть у таблиці оброблене зображення")
+            messagebox.showwarning("Немає результату", "Виберіть у таблиці оброблене зображення", parent=self.root)
             return
         stem = os.path.splitext(row["file"])[0]
         path = filedialog.asksaveasfilename(
+            parent=self.root,
             title="Зберегти результат",
             initialfile=f"{stem}.txt",
             defaultextension=".txt",
@@ -552,9 +559,9 @@ class App:
     def open_viewer(self, event=None):
         selected = self.tree.selection()
         if not selected:
-            messagebox.showwarning("Немає зображення", "Виберіть зображення в таблиці")
+            messagebox.showwarning("Немає зображення", "Виберіть зображення в таблиці", parent=self.root)
             return
         try:
             ImageViewer(self.root, selected[0], COLORS[self.theme()]["bg"])
         except OSError:
-            messagebox.showerror("Помилка", "Зображення не відкривається")
+            messagebox.showerror("Помилка", "Зображення не відкривається", parent=self.root)
