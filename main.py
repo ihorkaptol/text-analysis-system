@@ -10,7 +10,7 @@ def main():
     except (ImportError, AttributeError):
         pass
     root = tk.Tk()
-    app = App(root)
+    App(root)
     root.mainloop()
 
 
