@@ -293,6 +293,14 @@ class App:
         except (tk.TclError, ValueError):
             messagebox.showerror("Помилка", "Кількість процесів має бути цілим числом", parent=self.root)
             return
+        cpu = os.cpu_count() or 1
+        if not 1 <= n_workers <= cpu:
+            messagebox.showwarning(
+                "Некоректна кількість процесів",
+                f"Введіть число від 1 до {cpu}",
+                parent=self.root,
+            )
+            return
         self.running = True
         self.start_button.config(state="disabled")
         self.rows.clear()
