@@ -354,6 +354,8 @@ class App:
                   f"{row['t_total']:.2f}")
         self.tree.item(row["path"], values=values)
         self.progress.config(value=len(self.rows))
+        if self.tree.selection() == (row["path"],):
+            self.on_select(None)
 
     def handle_done(self, total, n_workers):
         self.running = False
