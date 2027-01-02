@@ -196,7 +196,14 @@ class App:
         self.draw_chart()
 
     def start_experiment(self):
-        if self.running or self.exp_running:
+        if self.exp_running:
+            return
+        if self.running:
+            messagebox.showinfo(
+                "Триває обробка",
+                "Дочекайтеся завершення обробки зображень",
+                parent=self.root,
+            )
             return
         try:
             n_values = [int(part) for part in self.n_values_var.get().split(",")]
